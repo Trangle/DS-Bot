@@ -5,21 +5,30 @@
 // - Every mutating action (bundle and entry-level) is gated behind DS Bot's mandatory
 //   human-only approval, kill-list, consent, system-bundle, and slot-fallback guarantees.
 
+// Outer `tools/execute` wrappers (e.g. DSH's logging wrapper) read `result.content`
+// before `normalizeDispatchResult` re-renders from `value`, so self-made results
+// must carry a text block as well as the redacted `value`.
+function textResult(payload) {
+  const value = JSON.stringify(payload)
+  return {
+    isError: false,
+    value,
+    content: [{ type: 'text', text: value }],
+  }
+}
+
 function okResult(payload) {
-  return { isError: false, value: JSON.stringify(payload) }
+  return textResult(payload)
 }
 
 function failResult(code, message, extra = {}) {
-  return {
-    isError: false,
-    value: JSON.stringify({
-      changed: false,
-      application: 'failed',
-      error: { code, diagnostic: message },
-      ...extra,
-      nextStep: extra.nextStep ?? message,
-    }),
-  }
+  return textResult({
+    changed: false,
+    application: 'failed',
+    error: { code, diagnostic: message },
+    ...extra,
+    nextStep: extra.nextStep ?? message,
+  })
 }
 
 function parsePagination(args) {
