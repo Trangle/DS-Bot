@@ -51250,7 +51250,10 @@ var AGENT_BADGES = {
   "auggie": ["AU", "violet"],
   "mistral-vibe": ["MV", "orange"],
   "junie": ["JN", "green"],
-  "iflow": ["IF", "cyan"]
+  "iflow": ["IF", "cyan"],
+  "pi": ["PI", "sky"],
+  "openclaw": ["OW", "tangerine"],
+  "babyc": ["BC", "violet"]
 };
 var CUSTOM = ["AC", "rose"];
 var logoOf = (engine) => {

@@ -193,6 +193,15 @@ const CLIS = {
   'mistral-vibe': { name: 'Mistral Vibe', kind: 'acp', command: 'vibe-acp', args: [], version: ['--version'], signIn: 'vibe' },
   'junie': { name: 'Junie', kind: 'acp', command: 'junie', args: ['--acp=true'], version: ['--version'], signIn: 'junie' },
   'iflow': { name: 'iFlow CLI', kind: 'acp', command: 'iflow', args: ['--experimental-acp'], version: ['--version'], signIn: 'iflow' },
+  // Pi has no native ACP mode; the pi-acp adapter (npm: pi-acp) speaks ACP
+  // over stdio and drives `pi --mode rpc`. It reads PI_ACP_PI_COMMAND to
+  // locate pi (see agentEnv in discover.js).
+  'pi': { name: 'Pi', kind: 'acp', command: 'pi-acp', args: [], signIn: 'pi-acp --terminal-login' },
+  // OpenClaw's ACP bridge talks to its Gateway (`openclaw acp`).
+  'openclaw': { name: 'OpenClaw', kind: 'acp', command: 'openclaw', args: ['acp'], version: ['--version'], signIn: 'openclaw onboard' },
+  // BabyC serves ACP on stdio (`babyc acp`); its session storage only accepts
+  // the canonical (realpath) working directory.
+  'babyc': { name: 'BabyC', kind: 'acp', command: 'babyc', args: ['acp'], version: ['--version'], signIn: 'babyc auth login', canonicalCwd: true },
 }
 
 // route -> engine, e.g. 'local-codex-cli'. `id` is the CLI's name without the prefix.

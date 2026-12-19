@@ -2,7 +2,7 @@
 // folder when the CLI pins shell commands to its process cwd), ACP over stdio.
 // A process multiplexes sessions: each DS Bot Session maps to one ACP session,
 // created or resumed with our loopback MCP server attached.
-import { existsSync } from 'node:fs'
+import { existsSync, realpathSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { stripVTControlCharacters } from 'node:util'
@@ -193,6 +193,18 @@ export class AcpEngine {
     return fallback
   }
 
+  // Some ACP agents key their session storage by the exact canonical working
+  // directory (BabyC rejects a symlinked cwd such as /tmp on macOS). Engines
+  // that need this opt in with `canonicalCwd: true` in their spec.
+  normalizeCwd(cwd) {
+    if (!this.engine.canonicalCwd || typeof cwd !== 'string' || cwd === '') return cwd
+    try {
+      return realpathSync(cwd)
+    } catch {
+      return cwd
+    }
+  }
+
   hasPersistentSession(worker) {
     for (const entry of worker.committed.values()) if (!entry.ephemeral) return true
     return false
@@ -243,7 +255,7 @@ export class AcpEngine {
       modelAppliedSeq: new Map(this.catalog.modelAppliedSeq ?? []),
       commands: this.catalog.commands ? [...this.catalog.commands] : undefined,
     }
-    const worker = this.spawnWorker(this.engine.cwdPerProcess && cwd ? resolve(cwd) : undefined, {
+    const worker = this.spawnWorker(this.engine.cwdPerProcess && cwd ? this.normalizeCwd(resolve(cwd)) : undefined, {
       isolatedEfforts: true,
       catalog: catalogClone,
     })
@@ -484,7 +496,7 @@ export class AcpEngine {
     const key = String(dshSessionId)
     let worker = this.sessionWorkers.get(key)
     if (worker === undefined || worker.retired || worker.superseded || !this.recoveryWorkers.has(worker)) {
-      worker = this.spawnWorker(openArgs.cwd ? resolve(openArgs.cwd) : undefined)
+      worker = this.spawnWorker(openArgs.cwd ? this.normalizeCwd(resolve(openArgs.cwd)) : undefined)
       this.recoveryWorkers.add(worker)
       this.sessionWorkers.set(key, worker)
     }
@@ -1205,7 +1217,7 @@ export class AcpEngine {
     const { env: secretEnv, ...workerOpenArgs } = openArgs
     const hasSecretEnv = secretEnv !== undefined && secretEnv !== null && Object.keys(secretEnv).length > 0
     const ephemeral = workerOpenArgs.ephemeral === true
-    const cwd = workerOpenArgs.cwd ? resolve(workerOpenArgs.cwd) : ''
+    const cwd = workerOpenArgs.cwd ? this.normalizeCwd(resolve(workerOpenArgs.cwd)) : ''
     const isolateProcess = this.engine.sessionPerProcess === true || hasSecretEnv
     // Each new bridge or secret-bearing session needs a fresh runtime, even when opens overlap.
     const key = isolateProcess ? Symbol(dshSessionId) : cwd
@@ -1339,6 +1351,8 @@ export class AcpEngine {
 
   // A new or resumed ACP session for one DS Bot Session.
   async open(dshSessionId, openArgs) {
+    const normalizedCwd = this.normalizeCwd(openArgs.cwd)
+    if (normalizedCwd !== openArgs.cwd) openArgs = { ...openArgs, cwd: normalizedCwd }
     if (this.usesWorkers) return this.openInWorker(dshSessionId, openArgs)
     const hasSecretEnv = openArgs.env !== undefined && openArgs.env !== null && Object.keys(openArgs.env).length > 0
     if (hasSecretEnv && !this.secretIsolated) return this.openInSecretWorker(dshSessionId, openArgs)
@@ -2081,7 +2095,7 @@ export class AcpEngine {
     if (this.engine.sessionPerProcess || this.secretIsolated) return undefined
     const key = String(dshSessionId)
     if (this.engine.cwdPerProcess) {
-      const target = this.workers.get(cwd ? resolve(cwd) : '')
+      const target = this.workers.get(cwd ? this.normalizeCwd(resolve(cwd)) : '')
       await Promise.all(
         [...this.workers.values()]
           .filter(worker => worker !== target)
@@ -2184,7 +2198,7 @@ export class AcpEngine {
     if (this.engine.sessionPerProcess || this.secretIsolated) return undefined
     const key = String(dshSessionId)
     if (this.engine.cwdPerProcess) {
-      const worker = this.workers.get(cwd ? resolve(cwd) : '')
+      const worker = this.workers.get(cwd ? this.normalizeCwd(resolve(cwd)) : '')
       return worker !== undefined && !worker.retired && !worker.secretIsolated ? worker.retainedMcpEntry(key, { cliSessionId }) : undefined
     }
     const recoveryWorker = this.sessionWorkers.get(key)
@@ -2806,6 +2820,7 @@ export class AcpEngine {
   }
 
   async probeOnOwnPeer({ cwd, mcp, probe, target, previousThoughtOptions }) {
+    cwd = this.normalizeCwd(cwd)
     const peer = await this.ensure({ probe })
     const listing = this.probeModelsListing()
     const reply = await this.newSession(peer, { cwd, mcp })
@@ -2854,6 +2869,7 @@ export class AcpEngine {
 
   // Models (and per-model thinking levels) the agent advertises on a probe session.
   async listModels({ cwd, mcp, workspace, target, publishModels, publishWorkspaceModels }) {
+    cwd = this.normalizeCwd(cwd)
     const epoch = this.catalogEpoch()
     const fresherModels = modelThoughtOptions => this.modelsFromListing({ configOptions: this.listed.configOptions, models: { availableModels: this.listed.models }, modelThoughtOptions }, workspace)
     if (this.engine.cwdPerProcess) {
