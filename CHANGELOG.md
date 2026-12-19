@@ -4,6 +4,16 @@ All notable changes to DS Bot are listed here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [0.4.14-alpha.5] - 2026-12-19
+
+### Added
+
+- Local fork release that keeps the Pi, OpenClaw, and BabyC local-agent engines, canonical working-directory normalization for BabyC, and their agent badges on top of upstream v0.4.14-alpha.4.
+
+### Fixed
+
+- **plugin_manager bridge results**: returned text content alongside the JSON value so outer tool wrappers no longer fail with `Cannot read properties of undefined (reading 'length')`.
+
 
 ## [0.4.13] - 2026-12-15
 

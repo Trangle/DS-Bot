@@ -1,6 +1,18 @@
 // Generated from src/shared/release-notes.json and ../CHANGELOG.md by `npm run build` (scripts/build-client.mjs). Do not edit by hand.
 export const RELEASE_NOTES = [
   {
+    "version": "0.4.14-alpha.5",
+    "date": "2026-12-19",
+    "notes": {
+      "en": {
+        "items": [
+          "Local fork release that keeps the Pi, OpenClaw, and BabyC local-agent engines, canonical working-directory normalization for BabyC, and their agent badges on top of upstream v0.4.14-alpha.4.",
+          "plugin_manager bridge results: returned text content alongside the JSON value so outer tool wrappers no longer fail with Cannot read properties of undefined (reading 'length')."
+        ]
+      }
+    }
+  },
+  {
     "version": "0.4.13",
     "date": "2026-12-15",
     "notes": {
